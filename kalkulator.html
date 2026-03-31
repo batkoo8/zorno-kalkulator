@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Zarobków — ZORNO Hosting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --card: #1a1a1a;
+    --card2: #222;
+    --border: #2a2a2a;
+    --accent: #22c55e;
+    --accent-dim: rgba(34,197,94,0.12);
+    --accent-hover: #16a34a;
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --text-dim: #555;
+    --danger: #ef4444;
+    --danger-dim: rgba(239,68,68,0.1);
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .wrapper { width: 100%; max-width: 580px; }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .logo { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .btn-reset {
+    background: none; border: 1px solid var(--border); color: var(--text-muted);
+    font-family: inherit; font-size: 0.75rem; padding: 0.35rem 0.75rem;
+    border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-reset:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Card */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+
+  /* Progress */
+  .progress-track { height: 3px; background: var(--border); }
+  .progress-bar { height: 100%; background: var(--accent); transition: width 0.4s ease; }
+  .progress-label {
+    padding: 0.7rem 1.75rem; font-size: 0.72rem; color: var(--text-dim);
+    letter-spacing: 0.05em; border-bottom: 1px solid var(--border);
+  }
+  .progress-label span { color: var(--accent); }
+
+  /* Steps container */
+  .steps-container { padding: 2rem 1.75rem 1.75rem; min-height: 280px; display: flex; flex-direction: column; }
+
+  .step { display: none; flex-direction: column; flex: 1; animation: fadeIn 0.25s ease; }
+  .step.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .step-question { font-size: 1.2rem; font-weight: 600; line-height: 1.4; margin-bottom: 0.35rem; }
+  .step-hint { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.4rem; }
+
+  /* Number input */
+  .input-number {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: inherit; font-size: 1.1rem; font-weight: 500;
+    padding: 0.85rem 1rem; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    -moz-appearance: textfield;
+  }
+  .input-number::-webkit-outer-spin-button,
+  .input-number::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .input-number:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+
+  /* Double field (step 5) */
+  .field-row { display: flex; gap: 0.75rem; }
+  .field-group { flex: 1; display: flex; flex-direction: column; gap: 0.45rem; }
+  .field-label { font-size: 0.78rem; color: var(--text-muted); }
+  .input-suffix { position: relative; }
+  .input-suffix .input-number { padding-right: 2.2rem; }
+  .input-suffix::after {
+    content: '%'; position: absolute; right: 1rem; top: 50%; transform: translateY(-50%);
+    font-size: 0.9rem; color: var(--text-dim); pointer-events: none;
+  }
+
+  /* Package cards (step 6) */
+  .pkg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+  .pkg-card {
+    background: var(--bg); border: 2px solid var(--border); border-radius: 10px;
+    padding: 1rem; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .pkg-card:hover { border-color: #3a3a3a; }
+  .pkg-card.selected { border-color: var(--accent); background: var(--accent-dim); }
+  .pkg-check {
+    position: absolute; top: 0.6rem; right: 0.6rem; width: 18px; height: 18px;
+    border-radius: 50%; border: 2px solid var(--border); background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem; color: transparent; transition: all 0.15s;
+  }
+  .pkg-card.selected .pkg-check { background: var(--accent); border-color: var(--accent); color: #000; }
+  .pkg-name { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--text); }
+  .pkg-specs { font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* Slider (step 7) */
+  .slider-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+  .slider {
+    flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px;
+    background: var(--border); outline: none; cursor: pointer;
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; box-shadow: 0 0 0 3px var(--accent-dim);
+    transition: box-shadow 0.15s;
+  }
+  .slider::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer;
+  }
+  .slider:hover::-webkit-slider-thumb { box-shadow: 0 0 0 6px var(--accent-dim); }
+  .slider-val { font-size: 1.2rem; font-weight: 700; color: var(--accent); min-width: 3.5rem; text-align: right; }
+
+  .slider-preview {
+    background: var(--accent-dim); border: 1px solid rgba(34,197,94,0.2);
+    border-radius: 8px; padding: 0.7rem 1rem; font-size: 0.85rem; color: var(--text);
+    line-height: 1.6; margin-bottom: 1.25rem;
+  }
+  .slider-preview strong { color: var(--accent); }
+
+  /* Live results table (step 7) */
+  .live-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-bottom: 1rem; }
+  .live-table th {
+    text-align: left; padding: 0.55rem 0.65rem; font-size: 0.68rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  .live-table th:not(:first-child) { text-align: right; }
+  .live-table td { padding: 0.6rem 0.65rem; border-bottom: 1px solid var(--border); color: var(--text-muted); }
+  .live-table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  .live-table td.now-val { color: var(--text-dim); }
+  .live-table td.zorno-val { color: var(--accent); font-weight: 600; }
+  .live-table tr.total td { font-weight: 700; color: var(--text); border-bottom: none; padding-top: 0.9rem; font-size: 0.95rem; }
+  .live-table tr.total td.zorno-val { color: var(--accent); font-size: 1rem; }
+  .live-table tr.total td.now-val { color: var(--text-muted); }
+
+  .result-missed {
+    background: var(--danger-dim); border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.84rem; color: var(--text-muted);
+    margin-bottom: 1.25rem; display: none;
+  }
+  .result-missed strong { color: var(--danger); font-weight: 700; }
+
+  /* CTA */
+  .btn-cta {
+    display: block; width: 100%; background: var(--accent); color: #000; text-align: center;
+    text-decoration: none; font-family: inherit; font-size: 1rem; font-weight: 700;
+    padding: 1rem; border-radius: 10px; border: none; cursor: pointer;
+    transition: background 0.15s, transform 0.1s; margin-bottom: 0.75rem;
+  }
+  .btn-cta:hover { background: var(--accent-hover); }
+  .btn-cta:active { transform: scale(0.99); }
+  .btn-restart {
+    display: block; width: 100%; background: none; border: 1px solid var(--border);
+    color: var(--text-muted); font-family: inherit; font-size: 0.85rem; padding: 0.65rem;
+    border-radius: 8px; cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .btn-restart:hover { border-color: var(--text-dim); color: var(--text); }
+
+  /* Navigation */
+  .nav { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 1.75rem; }
+  .btn-back {
+    background: none; border: none; color: var(--text-muted); font-family: inherit;
+    font-size: 0.85rem; cursor: pointer; padding: 0.5rem 0; transition: color 0.15s;
+  }
+  .btn-back:hover { color: var(--text); }
+  .btn-back:disabled { opacity: 0; pointer-events: none; }
+  .btn-next {
+    background: var(--accent); color: #000; border: none; border-radius: 8px;
+    font-family: inherit; font-size: 0.9rem; font-weight: 700; padding: 0.75rem 1.75rem;
+    cursor: pointer; transition: background 0.15s, transform 0.1s;
+  }
+  .btn-next:hover { background: var(--accent-hover); }
+  .btn-next:active { transform: scale(0.98); }
+  .btn-next:disabled { background: var(--border); color: var(--text-dim); cursor: not-allowed; }
+
+  @media (max-width: 480px) {
+    body { padding: 0.75rem; align-items: flex-start; padding-top: 1.5rem; }
+    .steps-container { padding: 1.5rem 1.25rem 1.25rem; }
+    .step-question { font-size: 1.05rem; }
+    .field-row { flex-direction: column; }
+    .pkg-grid { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .progress-label { padding: 0.6rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div class="logo">ZORNO</div>
+    <button class="btn-reset" onclick="resetAll()">Resetuj</button>
+  </div>
+
+  <div class="card">
+    <div class="progress-track">
+      <div class="progress-bar" id="progressBar" style="width:14.28%"></div>
+    </div>
+    <div class="progress-label">Krok <span id="stepLabel">1</span> z 7</div>
+
+    <div class="steps-container">
+
+      <!-- Krok 1: nowe strony/mies -->
+      <div class="step active" id="step1">
+        <div class="step-question">Ile nowych stron miesięcznie tworzysz?</div>
+        <div class="step-hint">Średnio — te, które będą potrzebować hostingu</div>
+        <input type="number" class="input-number" id="newPerMonth" min="0" placeholder="np. 2" autofocus>
+        <div class="nav">
+          <button class="btn-back" disabled>← Wstecz</button>
+          <button class="btn-next" onclick="goNext(1)">Dalej →</button>
+        </div>
+      </div>
+
+      <!-- Krok 2: obecni klienci -->
+      <div class="step" id="step2">
+        <div class="step-question">Ile stron klientów teraz obsługujesz?</div>
+        <div class="step-hint">Hosting aktywny klientów</div>
+        <input type="number" class="input-number" id="currentClients" min="1" placeholder="np. 15">
+        <div class="nav">
+          <button class="btn-back" onclick="goBack(2)">← Wstecz</button>
+          <button class="btn-next" onclick="goNext(2)">Dalej →</button>
+        </div>
+      </div>
+
+      <!-- Krok 3: cena aktywacji u klientów -->
+      <div class="step" id="step3">
+        <div class="step-question">Ile Twoi klienci płacą za hosting? <span style="color:var(--text-dim);font-weight:400">[PLN]</span></div>
+        <div class="step-hint">Średnia cena pakietu — jednorazowy setup / aktywacja</div>
+        <input type="number" class="input-number" id="clientActivationPrice" min="0" placeholder="np. 200">
+        <div class="nav">
+          <button class="btn-back" onclick="goBack(3)">← Wstecz</button>
+          <button class="btn-next" onclick="goNext(3)">Dalej →</button>
+        </div>
+      </div>
+
+      <!-- Krok 4: cena odnowienia u klientów -->
+      <div class="step" id="step4">
+        <div class="step-question">Ile kosztuje odnowienie hostingu u Twoich klientów? <span style="color:var(--text-dim);font-weight:400">[PLN/rok]</span></div>
+        <div class="step-hint">Średnio — roczna cena, którą klient płaci za hosting</div>
+        <input type="number" class="input-number" id="clientRenewalPrice" min="1" placeholder="np. 588">
+        <div class="nav">
+          <button class="btn-back" onclick="goBack(4)">← Wstecz</button>
+          <button class="btn-next" onclick="goNext(4)">Dalej →</button>
+        </div>
+      </div>
+
+      <!-- Krok 5: obecna marża -->
+      <div class="step" id="step5">
+        <div class="step-question">Ile % zarabiasz na każdym kliencie na hostingu?</div>
+        <div class="step-hint">% Twojego zysku z ceny klienta</div>
+        <div class="field-row">
+          <div class="field-group">
+            <div class="field-label">Aktywacja (jednorazowo)</div>
+            <div class="input-suffix">
+              <input type="number" class="input-number" id="activationMargin" min="0" max="99" placeholder="np. 30">
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Odnowienie (rocznie)</div>
+            <div class="input-suffix">
+              <input type="number" class="input-number" id="renewalMargin" min="0" max="99" placeholder="np. 20">
+            </div>
+          </div>
+        </div>
+        <div class="nav">
+          <button class="btn-back" onclick="goBack(5)">← Wstecz</button>
+          <button class="btn-next" onclick="goNext(5)">Dalej →</button>
+        </div>
+      </div>
+
+      <!-- Krok 6: wybór pakietu ZORNO -->
+      <div class="step" id="step6">
+        <div class="step-question">Wybierzmy Twój pakiet w ZORNO</div>
+        <div class="step-hint">Wybierz pakiet odpowiadający temu, z którego teraz korzystasz</div>
+        <div class="pkg-grid">
+          <div class="pkg-card" id="pkg1" onclick="selectPackage(1)">
+            <div class="pkg-check">✓</div>
+            <div class="pkg-name">Pakiet S</div>
+            <div class="pkg-specs">10 GB SSD<br>do 5 domen<br>5 kont e-mail</div>
+          </div>
+          <div class="pkg-card" id="pkg2" onclick="selectPackage(2)">
+            <div class="pkg-check">✓</div>
+            <div class="pkg-name">Pakiet M</div>
+            <div class="pkg-specs">30 GB SSD<br>do 20 domen<br>20 kont e-mail</div>
+          </div>
+          <div class="pkg-card" id="pkg3" onclick="selectPackage(3)">
+            <div class="pkg-check">✓</div>
+            <div class="pkg-name">Pakiet L</div>
+            <div class="pkg-specs">60 GB SSD<br>do 50 domen<br>50 kont e-mail</div>
+          </div>
+          <div class="pkg-card" id="pkg4" onclick="selectPackage(4)">
+            <div class="pkg-check">✓</div>
+            <div class="pkg-name">Pakiet XL</div>
+            <div class="pkg-specs">100 GB SSD<br>Nielimitowane domeny<br>Bez limitu kont</div>
+          </div>
+        </div>
+        <div class="nav">
+          <button class="btn-back" onclick="goBack(6)">← Wstecz</button>
+          <button class="btn-next" id="btnNext6" onclick="goNext(6)" disabled>Dalej →</button>
+        </div>
+      </div>
+
+      <!-- Krok 7: suwak + live tabela -->
+      <div class="step" id="step7">
+        <div class="step-question">O ile zarobisz na każdym kliencie?</div>
+        <div class="step-hint">Cena klienta nie zmienia się — zarabiasz więcej bo ZORNO jest tańsze</div>
+        <div class="slider-row">
+          <input type="range" class="slider" id="mainSlider" min="1" max="80" step="1" value="30" oninput="updateLive()">
+          <div class="slider-val" id="sliderVal">30%</div>
+        </div>
+        <div class="slider-preview" id="sliderPreview">
+          Cena klienta: <strong id="previewClientPrice">—</strong> &nbsp;·&nbsp; Twój zarobek: <strong id="previewEarnings">—</strong>/rok
+        </div>
+
+        <table class="live-table">
+          <thead>
+            <tr>
+              <th>Kategoria</th>
+              <th>Teraz</th>
+              <th>Z ZORNO</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Zarobek / klient / rok</td>
+              <td class="now-val" id="lNowPerClient">—</td>
+              <td class="zorno-val" id="lZornoPerClient">—</td>
+            </tr>
+            <tr>
+              <td>Z obecnych klientów / rok</td>
+              <td class="now-val" id="lNowYearExisting">—</td>
+              <td class="zorno-val" id="lZornoYearExisting">—</td>
+            </tr>
+            <tr>
+              <td>Z nowych klientów / rok</td>
+              <td class="now-val" id="lNowYearNew">—</td>
+              <td class="zorno-val" id="lZornoYearNew">—</td>
+            </tr>
+            <tr class="total">
+              <td>ŁĄCZNIE rok 1</td>
+              <td class="now-val" id="lNowTotal">—</td>
+              <td class="zorno-val" id="lZornoTotal">—</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="result-missed" id="resultMissed"></div>
+        <a href="https://zorno.pl" class="btn-cta">Chcę zacząć zarabiać →</a>
+        <button class="btn-restart" onclick="resetAll()">↺ Zacznij od nowa</button>
+
+        <div style="padding-top:1.25rem">
+          <button class="btn-back" onclick="goBack(7)" style="font-size:0.8rem">← Wstecz</button>
+        </div>
+      </div>
+
+    </div><!-- /steps-container -->
+  </div><!-- /card -->
+</div><!-- /wrapper -->
+
+<script>
+// ─── Pakiety ZORNO (ceny ukryte — edytuj tutaj) ─────────────────────────────
+const PACKAGES = [
+  { id: 1, name: 'Pakiet S',  cost: 150 },
+  { id: 2, name: 'Pakiet M',  cost: 220 },
+  { id: 3, name: 'Pakiet L',  cost: 320 },
+  { id: 4, name: 'Pakiet XL', cost: 450 },
+];
+
+// ─── Stan ────────────────────────────────────────────────────────────────────
+const d = {
+  newPerMonth: 0,
+  currentClients: 0,
+  clientActivationPrice: 0,
+  clientRenewalPrice: 0,
+  activationMargin: 0,
+  renewalMargin: 0,
+  packageId: null,
+  sliderMargin: 30,
+};
+
+let currentStep = 1;
+const TOTAL = 7;
+
+// ─── Formatowanie ────────────────────────────────────────────────────────────
+function fmt(n) {
+  if (isNaN(n) || !isFinite(n)) return '—';
+  return Math.round(n).toLocaleString('pl-PL') + ' zł';
+}
+
+function getVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+// ─── Obliczenia ──────────────────────────────────────────────────────────────
+function calc(marginPct) {
+  const pkg = PACKAGES.find(p => p.id === d.packageId);
+  if (!pkg) return null;
+
+  // ZORNO: koszt roczny (ceny w PACKAGES już są roczne)
+  const zornoAnnualCost = pkg.cost;
+  const m = marginPct;
+
+  // Z ZORNO — wszystko roczne
+  // marża = profit/clientPrice*100  →  clientPrice = zornoAnnualCost / (1 - m/100)
+  const zornoClientPrice = m >= 100 ? zornoAnnualCost * 100 : zornoAnnualCost / (1 - m / 100);
+  const zornoEarningsPerClient = zornoClientPrice - zornoAnnualCost;
+  const zornoYearExisting = zornoEarningsPerClient * d.currentClients;
+  const zornoYearNew = zornoEarningsPerClient * d.newPerMonth * 12 * 0.5;
+  const zornoTotal = zornoYearExisting + zornoYearNew;
+
+  // Teraz (obecny provider) — clientRenewalPrice już roczne
+  const nowEarningsPerClient = d.clientRenewalPrice * d.renewalMargin / 100;
+  const nowYearExisting = nowEarningsPerClient * d.currentClients;
+  const nowYearNew = nowEarningsPerClient * d.newPerMonth * 12 * 0.5;
+  const nowTotal = nowYearExisting + nowYearNew;
+
+  return { zornoClientPrice, zornoEarningsPerClient, zornoYearExisting, zornoYearNew, zornoTotal,
+           nowEarningsPerClient, nowYearExisting, nowYearNew, nowTotal, zornoAnnualCost };
+}
+
+// ─── Live tabela (krok 7) ────────────────────────────────────────────────────
+function updateLive() {
+  const m = parseInt(document.getElementById('mainSlider').value);
+  d.sliderMargin = m;
+  document.getElementById('sliderVal').textContent = m + '%';
+
+  const r = calc(m);
+  if (!r) return;
+
+  document.getElementById('previewClientPrice').textContent = fmt(r.zornoClientPrice);
+  document.getElementById('previewEarnings').textContent = fmt(r.zornoEarningsPerClient);
+
+  set('lNowPerClient', fmt(r.nowEarningsPerClient));
+  set('lNowYearExisting', fmt(r.nowYearExisting));
+  set('lNowYearNew', fmt(r.nowYearNew));
+  set('lNowTotal', fmt(r.nowTotal));
+
+  set('lZornoPerClient', fmt(r.zornoEarningsPerClient));
+  set('lZornoYearExisting', fmt(r.zornoYearExisting));
+  set('lZornoYearNew', fmt(r.zornoYearNew));
+  set('lZornoTotal', fmt(r.zornoTotal));
+
+  // Przepadło — pełny rok
+  const missedEl = document.getElementById('resultMissed');
+  if (r.zornoYearExisting > 0) {
+    missedEl.innerHTML = `Każdy rok bez ZORNO to <strong>${fmt(r.zornoYearExisting)}</strong> w plecy`;
+    missedEl.style.display = 'block';
+  } else {
+    missedEl.style.display = 'none';
+  }
+}
+
+function set(id, val) { document.getElementById(id).textContent = val; }
+
+// ─── Nawigacja ───────────────────────────────────────────────────────────────
+function showStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('step' + n);
+  if (el) el.classList.add('active');
+  currentStep = n;
+
+  const pct = n === TOTAL ? 100 : (n / TOTAL) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('stepLabel').textContent = Math.min(n, TOTAL);
+
+  // Focus input
+  setTimeout(() => {
+    const inp = el && el.querySelector('input:not([type=range]):not([type=checkbox])');
+    if (inp && n !== 6) inp.focus();
+  }, 60);
+}
+
+function validate(step) {
+  const rules = {
+    1: () => { const v = getVal('newPerMonth'); if (document.getElementById('newPerMonth').value === '') { hl('newPerMonth'); return false; } return true; },
+    2: () => { const v = getVal('currentClients'); if (!v || v < 1) { hl('currentClients'); return false; } return true; },
+    3: () => { if (document.getElementById('clientActivationPrice').value === '') { hl('clientActivationPrice'); return false; } return true; },
+    4: () => { const v = getVal('clientRenewalPrice'); if (!v || v < 1) { hl('clientRenewalPrice'); return false; } return true; },
+    5: () => {
+      const a = document.getElementById('activationMargin').value;
+      const r = document.getElementById('renewalMargin').value;
+      if (a === '') { hl('activationMargin'); return false; }
+      if (r === '') { hl('renewalMargin'); return false; }
+      return true;
+    },
+    6: () => { if (!d.packageId) return false; return true; },
+  };
+  return rules[step] ? rules[step]() : true;
+}
+
+function hl(id) {
+  const el = document.getElementById(id);
+  el.style.borderColor = '#ef4444';
+  el.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.15)';
+  el.focus();
+  setTimeout(() => { el.style.borderColor = ''; el.style.boxShadow = ''; }, 1500);
+}
+
+function collectStep(step) {
+  if (step === 1) d.newPerMonth = getVal('newPerMonth');
+  if (step === 2) d.currentClients = getVal('currentClients');
+  if (step === 3) d.clientActivationPrice = getVal('clientActivationPrice');
+  if (step === 4) d.clientRenewalPrice = getVal('clientRenewalPrice');
+  if (step === 5) {
+    d.activationMargin = getVal('activationMargin');
+    d.renewalMargin = getVal('renewalMargin');
+  }
+  // step 6 handled by selectPackage()
+}
+
+function goNext(step) {
+  if (!validate(step)) return;
+  collectStep(step);
+
+  if (step === TOTAL - 1) {
+    // Entering step 7 — auto-set slider
+    const pkg = PACKAGES.find(p => p.id === d.packageId);
+    if (pkg && d.clientRenewalPrice > 0) {
+      // auto-set: utrzymaj obecną cenę roczną klienta
+      const zornoAnnual = pkg.cost;
+      let autoM = ((d.clientRenewalPrice - zornoAnnual) / d.clientRenewalPrice) * 100;
+      autoM = Math.max(1, Math.min(80, Math.round(autoM)));
+      document.getElementById('mainSlider').value = autoM;
+    }
+    showStep(7);
+    updateLive();
+  } else {
+    showStep(step + 1);
+  }
+}
+
+function goBack(step) { if (step > 1) showStep(step - 1); }
+
+// ─── Pakiety ─────────────────────────────────────────────────────────────────
+function selectPackage(id) {
+  d.packageId = id;
+  document.querySelectorAll('.pkg-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('pkg' + id).classList.add('selected');
+  document.getElementById('btnNext6').disabled = false;
+}
+
+// ─── Reset ───────────────────────────────────────────────────────────────────
+function resetAll() {
+  ['newPerMonth','currentClients','clientActivationPrice','clientRenewalPrice','activationMargin','renewalMargin'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  d.packageId = null;
+  document.querySelectorAll('.pkg-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('btnNext6').disabled = true;
+  document.getElementById('mainSlider').value = 30;
+  showStep(1);
+}
+
+// ─── Enter jako nawigacja ─────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (document.activeElement.tagName === 'BUTTON') return;
+  if (currentStep < TOTAL) goNext(currentStep);
+});
+</script>
+</body>
+</html>
